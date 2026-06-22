@@ -9,6 +9,7 @@ from typing import Any, Awaitable, Callable, Dict, List, TypeVar, Union
 
 from lightrag_mcp.client.light_rag_server_api_client.api.default import async_get_health
 from lightrag_mcp.client.light_rag_server_api_client.api.documents import (
+    async_delete_document,
     async_get_documents,
     async_get_pipeline_status,
     async_insert_document,
@@ -20,7 +21,6 @@ from lightrag_mcp.client.light_rag_server_api_client.api.documents import (
 from lightrag_mcp.client.light_rag_server_api_client.api.graph import (
     async_create_entity,
     async_create_relation,
-    async_delete_by_doc_id,
     async_delete_entity,
     async_edit_entity,
     async_edit_relation,
@@ -34,6 +34,8 @@ from lightrag_mcp.client.light_rag_server_api_client.client import Authenticated
 from lightrag_mcp.client.light_rag_server_api_client.models import (
     BodyInsertFileDocumentsFilePost,
     BodyUploadToInputDirDocumentsUploadPost,
+    DeleteDocByIdResponse,
+    DeleteDocRequest,
     DocsStatusesResponse,
     HTTPValidationError,
     InsertResponse,
@@ -193,12 +195,15 @@ class LightRAGClient:
     async def insert_text(
         self,
         text: Union[str, List[str]],
+        file_source: Union[str, List[str]],
     ) -> Union[InsertResponse, HTTPValidationError, None]:
         """
         Add text to LightRAG.
 
         Args:
             text (Union[str, List[str]]): Text or list of texts to add
+            file_source (Union[str, List[str]]): Source identifier for the text.
+                Must match the type of text: str when text is str, list of str matching length when text is list.
 
         Returns:
             Union[InsertResponse, HTTPValidationError]: Operation result
@@ -207,21 +212,29 @@ class LightRAGClient:
 
         request: InsertTextRequest | InsertTextsRequest
         if isinstance(text, str):
-            request = InsertTextRequest(text=text)
+            if not isinstance(file_source, str):
+                raise TypeError(f"file_source must be str when text is str, got {type(file_source).__name__}")
+            request = InsertTextRequest(text=text, file_source=file_source)
             return await self._call_api(
                 api_func=async_insert_document,
                 operation_name="text insertion",
                 client=self.client,
                 body=request,
             )
-        else:
-            request = InsertTextsRequest(texts=text)
+        elif isinstance(text, list):
+            if not isinstance(file_source, list):
+                raise TypeError(f"file_source must be list when text is list, got {type(file_source).__name__}")
+            if len(text) != len(file_source):
+                raise ValueError(f"text and file_source must have the same length, got {len(text)} and {len(file_source)}")
+            request = InsertTextsRequest(texts=text, file_sources=file_source)
             return await self._call_api(
                 api_func=async_insert_texts,
                 operation_name="multiple texts insertion",
                 client=self.client,
                 body=request,
             )
+        else:
+            raise TypeError(f"text must be str or list, got {type(text).__name__}")
 
     async def upload_document(self, file_path: str) -> Union[Any, HTTPValidationError, None]:
         """
@@ -501,24 +514,36 @@ class LightRAGClient:
         )
 
     async def delete_by_doc_id(
-        self, doc_id: str
-    ) -> Union[StatusMessageResponse, HTTPValidationError, None]:
+        self, doc_ids: list[str], delete_file: bool = True, delete_llm_cache: bool = True
+    ) -> Union[DeleteDocByIdResponse, HTTPValidationError, None]:
         """
-        Delete all entities and relationships associated with a document.
+        Delete documents and all their associated data by their IDs using background processing.
+        Deletes specific documents and all their associated data, including their status,
+        text chunks, vector embeddings, and any related graph data.
 
         Args:
-            doc_id (str): Document ID
+            doc_ids (list[str]): List of document IDs to delete
+            delete_file (bool): Whether to delete the source file. Default is True.
+            delete_llm_cache (bool): Whether to delete cached LLM extraction responses. Default is True.
 
         Returns:
-            Union[StatusMessageResponse, HTTPValidationError]: Operation result.
+            Union[DeleteDocByIdResponse, HTTPValidationError]: Operation result.
+                - status="deletion_started": The document deletion has been initiated in the background.
+                - status="busy": Another writer holds the pipeline; retry after the running job finishes.
         """
-        logger.debug(f"Deleting entities by document ID: {doc_id}")
+        logger.debug(f"Deleting documents by IDs: {doc_ids}")
+
+        request = DeleteDocRequest(
+            doc_ids=doc_ids,
+            delete_file=delete_file,
+            delete_llm_cache=delete_llm_cache,
+        )
 
         return await self._call_api(
-            api_func=async_delete_by_doc_id,
-            operation_name=f"deletion by document ID: {doc_id}",
+            api_func=async_delete_document,
+            operation_name=f"document deletion by IDs: {doc_ids}",
             client=self.client,
-            doc_id=doc_id,
+            body=request,
         )
 
     async def create_entity(

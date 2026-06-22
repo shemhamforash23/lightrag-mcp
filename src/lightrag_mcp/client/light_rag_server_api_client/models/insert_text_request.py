@@ -12,19 +12,23 @@ class InsertTextRequest:
     """
     Attributes:
         text (str): The text to insert
+        file_source (str): Source identifier for the text
     """
 
     text: str
+    file_source: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         text = self.text
+        file_source = self.file_source
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "text": text,
+                "file_source": file_source,
             }
         )
 
@@ -34,9 +38,11 @@ class InsertTextRequest:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
         text = d.pop("text")
+        file_source = d.pop("file_source")
 
         insert_text_request = cls(
             text=text,
+            file_source=file_source,
         )
 
         insert_text_request.additional_properties = d

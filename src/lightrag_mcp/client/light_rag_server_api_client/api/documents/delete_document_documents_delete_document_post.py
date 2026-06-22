@@ -5,16 +5,19 @@ import httpx
 
 from ... import errors
 from ...client import AuthenticatedClient, Client
+from ...models.delete_doc_by_id_response import DeleteDocByIdResponse
+from ...models.delete_doc_request import DeleteDocRequest
 from ...models.http_validation_error import HTTPValidationError
-from ...models.status_message_response import StatusMessageResponse
 from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
-    doc_id: str,
     *,
+    body: DeleteDocRequest,
     api_key_header_value: Union[None, Unset, str] = UNSET,
 ) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+
     params: dict[str, Any] = {}
 
     json_api_key_header_value: Union[None, Unset, str]
@@ -28,18 +31,24 @@ def _get_kwargs(
 
     _kwargs: dict[str, Any] = {
         "method": "delete",
-        "url": f"/documents/{doc_id}",
+        "url": "/documents/delete_document",
         "params": params,
     }
 
+    _body = body.to_dict()
+
+    _kwargs["json"] = _body
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
     return _kwargs
 
 
 def _parse_response(
     *, client: Union[AuthenticatedClient, Client], response: httpx.Response
-) -> Optional[Union[HTTPValidationError, StatusMessageResponse]]:
+) -> Optional[Union[HTTPValidationError, DeleteDocByIdResponse]]:
     if response.status_code == 200:
-        response_200 = StatusMessageResponse.from_dict(response.json())
+        response_200 = DeleteDocByIdResponse.from_dict(response.json())
 
         return response_200
     if response.status_code == 422:
@@ -54,7 +63,7 @@ def _parse_response(
 
 def _build_response(
     *, client: Union[AuthenticatedClient, Client], response: httpx.Response
-) -> Response[Union[HTTPValidationError, StatusMessageResponse]]:
+) -> Response[Union[HTTPValidationError, DeleteDocByIdResponse]]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -64,20 +73,19 @@ def _build_response(
 
 
 def sync_detailed(
-    doc_id: str,
     *,
     client: AuthenticatedClient,
+    body: DeleteDocRequest,
     api_key_header_value: Union[None, Unset, str] = UNSET,
-) -> Response[Union[HTTPValidationError, StatusMessageResponse]]:
-    """Delete By Doc Id
+) -> Response[Union[HTTPValidationError, DeleteDocByIdResponse]]:
+    """Delete Document
 
-     Delete a document and all its related data
-
-    Args:
-        doc_id: Document ID to delete
+     Delete documents and all their associated data by their IDs using background processing.
 
     Args:
-        doc_id (str):
+        body (DeleteDocRequest): The request containing the document IDs and deletion options.
+
+    Args:
         api_key_header_value (Union[None, Unset, str]):
 
     Raises:
@@ -85,11 +93,11 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Union[HTTPValidationError, StatusMessageResponse]]
+        Response[Union[HTTPValidationError, DeleteDocByIdResponse]]
     """
 
     kwargs = _get_kwargs(
-        doc_id=doc_id,
+        body=body,
         api_key_header_value=api_key_header_value,
     )
 
@@ -101,20 +109,19 @@ def sync_detailed(
 
 
 def sync(
-    doc_id: str,
     *,
     client: AuthenticatedClient,
+    body: DeleteDocRequest,
     api_key_header_value: Union[None, Unset, str] = UNSET,
-) -> Optional[Union[HTTPValidationError, StatusMessageResponse]]:
-    """Delete By Doc Id
+) -> Optional[Union[HTTPValidationError, DeleteDocByIdResponse]]:
+    """Delete Document
 
-     Delete a document and all its related data
-
-    Args:
-        doc_id: Document ID to delete
+     Delete documents and all their associated data by their IDs using background processing.
 
     Args:
-        doc_id (str):
+        body (DeleteDocRequest): The request containing the document IDs and deletion options.
+
+    Args:
         api_key_header_value (Union[None, Unset, str]):
 
     Raises:
@@ -122,31 +129,30 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Union[HTTPValidationError, StatusMessageResponse]
+        Union[HTTPValidationError, DeleteDocByIdResponse]
     """
 
     return sync_detailed(
-        doc_id=doc_id,
         client=client,
+        body=body,
         api_key_header_value=api_key_header_value,
     ).parsed
 
 
 async def asyncio_detailed(
-    doc_id: str,
     *,
     client: AuthenticatedClient,
+    body: DeleteDocRequest,
     api_key_header_value: Union[None, Unset, str] = UNSET,
-) -> Response[Union[HTTPValidationError, StatusMessageResponse]]:
-    """Delete By Doc Id
+) -> Response[Union[HTTPValidationError, DeleteDocByIdResponse]]:
+    """Delete Document
 
-     Delete a document and all its related data
-
-    Args:
-        doc_id: Document ID to delete
+     Delete documents and all their associated data by their IDs using background processing.
 
     Args:
-        doc_id (str):
+        body (DeleteDocRequest): The request containing the document IDs and deletion options.
+
+    Args:
         api_key_header_value (Union[None, Unset, str]):
 
     Raises:
@@ -154,11 +160,11 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Union[HTTPValidationError, StatusMessageResponse]]
+        Response[Union[HTTPValidationError, DeleteDocByIdResponse]]
     """
 
     kwargs = _get_kwargs(
-        doc_id=doc_id,
+        body=body,
         api_key_header_value=api_key_header_value,
     )
 
@@ -168,20 +174,19 @@ async def asyncio_detailed(
 
 
 async def asyncio(
-    doc_id: str,
     *,
     client: AuthenticatedClient,
+    body: DeleteDocRequest,
     api_key_header_value: Union[None, Unset, str] = UNSET,
-) -> Optional[Union[HTTPValidationError, StatusMessageResponse]]:
-    """Delete By Doc Id
+) -> Optional[Union[HTTPValidationError, DeleteDocByIdResponse]]:
+    """Delete Document
 
-     Delete a document and all its related data
-
-    Args:
-        doc_id: Document ID to delete
+     Delete documents and all their associated data by their IDs using background processing.
 
     Args:
-        doc_id (str):
+        body (DeleteDocRequest): The request containing the document IDs and deletion options.
+
+    Args:
         api_key_header_value (Union[None, Unset, str]):
 
     Raises:
@@ -189,13 +194,13 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Union[HTTPValidationError, StatusMessageResponse]
+        Union[HTTPValidationError, DeleteDocByIdResponse]
     """
 
     return (
         await asyncio_detailed(
-            doc_id=doc_id,
             client=client,
+            body=body,
             api_key_header_value=api_key_header_value,
         )
     ).parsed

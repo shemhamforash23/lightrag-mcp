@@ -192,9 +192,10 @@ async def query_document(
 async def insert_document(
     ctx: Context,
     text: Union[str, List[str]] = Field(description="Text or list of texts to add"),
+    file_source: Union[str, List[str]] = Field(description="Source identifier(s) for the text(s). Must match text type: str for single text, list matching text count for multiple texts"),
 ) -> Dict[str, Any]:
     async def _operation(client: LightRAGClient) -> Any:
-        return await client.insert_text(text=text)
+        return await client.insert_text(text=text, file_source=file_source)
 
     return await execute_lightrag_operation(
         operation_name="text insertion",
@@ -533,48 +534,44 @@ async def delete_by_doc_ids(
     ctx: Context,
     doc_ids: List[str] = Field(
         description="""
-        List of document IDs to delete entities from.
+        List of document IDs to delete.
         
         Example:
         ["doc123", "doc456", "doc789"]
         """
     ),
+    delete_file: bool = Field(
+        description="Whether to delete the source file. Default is True.",
+        default=True,
+    ),
+    delete_llm_cache: bool = Field(
+        description="Whether to delete cached LLM extraction responses. Default is True.",
+        default=True,
+    ),
 ) -> Dict[str, Any]:
     """
-    Delete entities and relationships associated with multiple documents in parallel.
+    Delete documents and all their associated data by their IDs using background processing.
 
     Args:
-        doc_ids: List of document IDs to delete entities from
+        doc_ids: List of document IDs to delete
+        delete_file: Whether to delete the source file
+        delete_llm_cache: Whether to delete cached LLM extraction responses
 
     Returns:
-        Dictionary with deletion results for each document ID
+        Dictionary with deletion result.
+        - status="deletion_started": The document deletion has been initiated in the background.
+        - status="busy": Another writer holds the pipeline; retry after the running job finishes.
     """
 
-    async def _delete_by_doc_id(client: LightRAGClient, doc_id: str) -> Dict[str, Any]:
-        try:
-            result = await client.delete_by_doc_id(doc_id=doc_id)
-            return {"doc_id": doc_id, "status": "success", "result": result}
-        except Exception as e:
-            return {"doc_id": doc_id, "status": "error", "error": str(e)}
-
     async def _operation(client: LightRAGClient) -> Any:
-        doc_ids_str = ", ".join(doc_ids[:5])
-        if len(doc_ids) > 5:
-            doc_ids_str += f" and {len(doc_ids) - 5} more"
-
-        # Create tasks for parallel execution
-        tasks = [_delete_by_doc_id(client, doc_id) for doc_id in doc_ids]
-        results = await asyncio.gather(*tasks)
-
-        return {
-            "total": len(doc_ids),
-            "successful": sum(1 for r in results if r.get("status") == "success"),
-            "failed": sum(1 for r in results if r.get("status") == "error"),
-            "results": results,
-        }
+        return await client.delete_by_doc_id(
+            doc_ids=doc_ids,
+            delete_file=delete_file,
+            delete_llm_cache=delete_llm_cache,
+        )
 
     return await execute_lightrag_operation(
-        operation_name=f"bulk deletion by document IDs: {len(doc_ids)} documents",
+        operation_name=f"document deletion by IDs: {len(doc_ids)} documents",
         operation_func=_operation,
         ctx=ctx,
     )
