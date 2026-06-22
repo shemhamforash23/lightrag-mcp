@@ -40,23 +40,29 @@ LightRAG MCP server supports two MCP transport modes:
 - **stdio (default)**: run through an MCP client configuration file (`mcp-config.json`)
 - **streamable-http**: run as a standalone HTTP server for remote MCP clients
 
-### Command Line Options
+### Configuration
+
+All options can be set via command line arguments or environment variables (loaded from a `.env` file). Command line arguments take precedence over environment variables.
+
+See `.env.example` for a template.
 
 LightRAG API connection:
 
-- `--host`: LightRAG API host (default: localhost)
-- `--port`: LightRAG API port (default: 9621, or 443 when `--ssl` is set)
-- `--api-key`: LightRAG API key (optional)
-- `--ssl`: Use HTTPS instead of HTTP (default: False)
+| CLI Argument | Env Variable | Description | Default |
+|---|---|---|---|
+| `--base-url` | `LIGHTRAG_API_BASE_URL` | LightRAG API base URL | `http://localhost:9621` |
+| `--api-key` | `LIGHTRAG_API_KEY` | LightRAG API key (optional) | |
 
 MCP transport:
 
-- `--mcp-transport`: MCP transport (`stdio` or `streamable-http`, default: stdio)
-- `--mcp-host`: MCP HTTP host (default: 127.0.0.1)
-- `--mcp-port`: MCP HTTP port (default: 8000)
-- `--mcp-streamable-http-path`: Streamable HTTP endpoint path (default: /mcp)
-- `--mcp-stateless-http`: Enable stateless Streamable HTTP mode (new session per request)
-- `--mcp-json-response`: Return JSON responses instead of SSE for Streamable HTTP
+| CLI Argument | Env Variable | Description | Default |
+|---|---|---|---|
+| `--mcp-transport` | `MCP_TRANSPORT` | MCP transport (`stdio` or `streamable-http`) | `stdio` |
+| `--mcp-host` | `MCP_HOST` | MCP HTTP host | `127.0.0.1` |
+| `--mcp-port` | `MCP_PORT` | MCP HTTP port | `8000` |
+| `--mcp-streamable-http-path` | `MCP_STREAMABLE_HTTP_PATH` | Streamable HTTP endpoint path | `/mcp` |
+| `--mcp-stateless-http` | `MCP_STATELESS_HTTP` | Enable stateless HTTP mode (`true`/`1`/`yes`) | `false` |
+| `--mcp-json-response` | `MCP_JSON_RESPONSE` | Return JSON instead of SSE (`true`/`1`/`yes`) | `false` |
 
 ### Integration with LightRAG API
 
@@ -86,10 +92,8 @@ To set up LightRAG MCP as an MCP server, add the following configuration to your
       "command": "uvx",
       "args": [
         "lightrag_mcp",
-        "--host",
-        "localhost",
-        "--port",
-        "9621",
+        "--base-url",
+        "http://localhost:9621",
         "--api-key",
         "your_api_key"
       ]
@@ -98,7 +102,7 @@ To set up LightRAG MCP as an MCP server, add the following configuration to your
 }
 ```
 
-#### Using HTTPS (SSL):
+#### Using HTTPS:
 
 ```json
 {
@@ -107,9 +111,8 @@ To set up LightRAG MCP as an MCP server, add the following configuration to your
       "command": "uvx",
       "args": [
         "lightrag_mcp",
-        "--host",
-        "lightrag.example.com",
-        "--ssl"
+        "--base-url",
+        "https://lightrag.example.com"
       ]
     }
   }
@@ -128,10 +131,8 @@ To set up LightRAG MCP as an MCP server, add the following configuration to your
         "/path/to/lightrag_mcp",
         "run",
         "src/lightrag_mcp/main.py",
-        "--host",
-        "localhost",
-        "--port",
-        "9621",
+        "--base-url",
+        "http://localhost:9621",
         "--api-key",
         "your_api_key"
       ]
@@ -152,8 +153,7 @@ uv run src/lightrag_mcp/main.py \
   --mcp-host 0.0.0.0 \
   --mcp-port 8000 \
   --mcp-streamable-http-path /mcp \
-  --host localhost \
-  --port 9621 \
+  --base-url http://localhost:9621 \
   --api-key your_api_key
 ```
 
