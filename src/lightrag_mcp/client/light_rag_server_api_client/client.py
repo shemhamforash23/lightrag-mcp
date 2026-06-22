@@ -180,8 +180,7 @@ class AuthenticatedClient:
     _async_client: Optional[httpx.AsyncClient] = field(default=None, init=False)
 
     token: str
-    prefix: str = "Bearer"
-    auth_header_name: str = "Authorization"
+    auth_header_name: str = "X-API-KEY"
 
     def with_headers(self, headers: dict[str, str]) -> "AuthenticatedClient":
         """Get a new client matching this one with additional headers"""
@@ -219,9 +218,7 @@ class AuthenticatedClient:
         """Get the underlying httpx.Client, constructing a new one if not previously set"""
         if self._client is None:
             if self.token and self.token.strip():
-                self._headers[self.auth_header_name] = (
-                    f"{self.prefix} {self.token}" if self.prefix else self.token
-                )
+                self._headers[self.auth_header_name] = self.token
 
             self._client = httpx.Client(
                 base_url=self._base_url,

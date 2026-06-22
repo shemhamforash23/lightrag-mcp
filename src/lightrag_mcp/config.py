@@ -5,9 +5,11 @@ Configuration module for LightRAG MCP server.
 import argparse
 from dataclasses import dataclass
 
-DEFAULT_HOST = "localhost"
-DEFAULT_PORT = 9621
-DEFAULT_SSL_PORT = 443
+import os
+import dotenv
+dotenv.load_dotenv()
+
+DEFAULT_BASE_URL = "http://localhost:9621"
 DEFAULT_API_KEY = ""
 
 DEFAULT_MCP_TRANSPORT = "stdio"
@@ -20,19 +22,8 @@ DEFAULT_MCP_STREAMABLE_HTTP_PATH = "/mcp"
 class LightRAGSettings:
     """Settings for connecting to the LightRAG API server."""
 
-    host: str
-    port: int
+    base_url: str
     api_key: str
-    ssl: bool = False
-
-    @property
-    def base_url(self) -> str:
-        scheme = "https" if self.ssl else "http"
-        # Omit the port when it is the scheme's default (https -> 443, http -> 80).
-        default_port = 443 if self.ssl else 80
-        port_suffix = "" if self.port == default_port else f":{self.port}"
-        return f"{scheme}://{self.host}{port_suffix}"
-
 
 @dataclass(frozen=True)
 class MCPSettings:
@@ -60,45 +51,35 @@ def parse_args():
     """Parse command line arguments for LightRAG MCP server."""
     parser = argparse.ArgumentParser(description="LightRAG MCP Server")
     parser.add_argument(
-        "--host",
-        default=DEFAULT_HOST,
-        help=f"LightRAG API host (default: {DEFAULT_HOST})",
+        "--base-url",
+        default=os.getenv("LIGHTRAG_API_BASE_URL", DEFAULT_BASE_URL),
+        help=f"LightRAG API base URL (default: {DEFAULT_BASE_URL})",
     )
     parser.add_argument(
-        "--port",
-        type=int,
-        default=None,
-        help=(
-            "LightRAG API port "
-            f"(default: {DEFAULT_PORT}, or {DEFAULT_SSL_PORT} when --ssl is set)"
-        ),
-    )
-    parser.add_argument("--api-key", default=DEFAULT_API_KEY, help="LightRAG API key (optional)")
-    parser.add_argument(
-        "--ssl",
-        action="store_true",
-        help="Use HTTPS instead of HTTP (default: False)",
+        "--api-key",
+        default=os.getenv("LIGHTRAG_API_KEY", DEFAULT_API_KEY),
+        help="LightRAG API key (optional)",
     )
     parser.add_argument(
         "--mcp-transport",
         choices=["stdio", "streamable-http"],
-        default=DEFAULT_MCP_TRANSPORT,
+        default=os.getenv("MCP_TRANSPORT", DEFAULT_MCP_TRANSPORT),
         help=f"MCP transport (default: {DEFAULT_MCP_TRANSPORT})",
     )
     parser.add_argument(
         "--mcp-host",
-        default=DEFAULT_MCP_HOST,
+        default=os.getenv("MCP_HOST", DEFAULT_MCP_HOST),
         help=f"MCP HTTP host (default: {DEFAULT_MCP_HOST})",
     )
     parser.add_argument(
         "--mcp-port",
         type=int,
-        default=DEFAULT_MCP_PORT,
+        default=int(os.getenv("MCP_PORT", str(DEFAULT_MCP_PORT))),
         help=f"MCP HTTP port (default: {DEFAULT_MCP_PORT})",
     )
     parser.add_argument(
         "--mcp-streamable-http-path",
-        default=DEFAULT_MCP_STREAMABLE_HTTP_PATH,
+        default=os.getenv("MCP_STREAMABLE_HTTP_PATH", DEFAULT_MCP_STREAMABLE_HTTP_PATH),
         help=(
             "Streamable HTTP path for MCP endpoint "
             f"(default: {DEFAULT_MCP_STREAMABLE_HTTP_PATH})"
@@ -107,11 +88,13 @@ def parse_args():
     parser.add_argument(
         "--mcp-stateless-http",
         action="store_true",
+        default=os.getenv("MCP_STATELESS_HTTP", "").lower() in ("true", "1", "yes"),
         help="Enable stateless Streamable HTTP mode (new session per request)",
     )
     parser.add_argument(
         "--mcp-json-response",
         action="store_true",
+        default=os.getenv("MCP_JSON_RESPONSE", "").lower() in ("true", "1", "yes"),
         help="Return JSON responses instead of SSE for Streamable HTTP",
     )
     return parser.parse_args()
@@ -119,18 +102,9 @@ def parse_args():
 
 args = parse_args()
 
-# Resolve the API port: an explicit --port always wins, otherwise pick the
-# default for the scheme (443 for HTTPS, 9621 for plain HTTP).
-if args.port is not None:
-    _lightrag_port = args.port
-else:
-    _lightrag_port = DEFAULT_SSL_PORT if args.ssl else DEFAULT_PORT
-
 LIGHTRAG = LightRAGSettings(
-    host=args.host,
-    port=_lightrag_port,
+    base_url=args.base_url,
     api_key=args.api_key,
-    ssl=args.ssl,
 )
 MCP = MCPSettings(
     transport=args.mcp_transport,
@@ -141,11 +115,8 @@ MCP = MCPSettings(
     json_response=args.mcp_json_response,
 )
 
-LIGHTRAG_API_HOST = LIGHTRAG.host
-LIGHTRAG_API_PORT = LIGHTRAG.port
-LIGHTRAG_API_KEY = LIGHTRAG.api_key
-LIGHTRAG_API_SSL = LIGHTRAG.ssl
 LIGHTRAG_API_BASE_URL = LIGHTRAG.base_url
+LIGHTRAG_API_KEY = LIGHTRAG.api_key
 
 MCP_TRANSPORT = MCP.transport
 MCP_HOST = MCP.host
