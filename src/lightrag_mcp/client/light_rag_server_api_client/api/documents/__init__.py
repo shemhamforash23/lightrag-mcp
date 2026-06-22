@@ -3,6 +3,8 @@
 # Импортируем модули для удобства использования
 from .clear_documents_documents_delete import asyncio as async_clear_documents
 from .clear_documents_documents_delete import sync as clear_documents
+from .delete_document_documents_delete_document_post import asyncio as async_delete_document
+from .delete_document_documents_delete_document_post import sync as delete_document
 from .documents_documents_get import asyncio as async_get_documents
 from .documents_documents_get import sync as get_documents
 from .get_pipeline_status_documents_pipeline_status_get import asyncio as async_get_pipeline_status
@@ -25,6 +27,8 @@ __all__ = [
     "async_clear_documents",
     "get_documents",
     "async_get_documents",
+    "delete_document",
+    "async_delete_document",
     "get_pipeline_status",
     "async_get_pipeline_status",
     "insert_batch",
